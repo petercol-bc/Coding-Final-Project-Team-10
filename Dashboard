@@ -10,9 +10,6 @@
 import random
 import time
 import FreeSimpleGUI as sg
-from sample_data import (ROWS, COLS, TEAM_ID, OPPONENT_ID, WIN_TARGET,
-                         ASSET_VALUES, my_assets, status, my_hacks, opponent_hacks,
-                         asset_at, damage_taken)
 
 CAFE_NAME = "Bean Counter Coffee Co."
 
