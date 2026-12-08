@@ -598,25 +598,26 @@ def main():
                     window["-STATE-"].update(f"Last hack: {last_hack_text}")
                 else:
                     hack_failures += 1
+
                     print(f"Hack request for {coord} failed. Checking server status...")
 
-    # Check whether the server processed the attack
-    updated_status = do_get_status(server_url, game_id, args.team_id)
+                    # Check whether the server processed the attack
+                    updated_status = do_get_status(server_url, game_id, args.team_id)
 
                     if updated_status is not None:
                         updated_grid = updated_status.get("opponent_grid_view")
 
-        # Determine whether the attempted coordinate was attacked
+                        # Determine whether the attempted coordinate was attacked
                         row = ord(coord[0]) - 65
                         col = int(coord[1:]) - 1
 
-                        if updated_grid is not None and updated_grid[row][col] != '.':
-            # Server processed the attack
+                        if (updated_grid is not None
+                                and updated_grid[row][col] != '.'):
+                            # Server processed the attack
                             locally_hacked.add(coord)
                             last_hacked_turn = turn
-    
-                            print(f"Server confirms that {coord} was attacked.")
 
+                            print(f"Server confirms that {coord} was attacked.")
                         else:
                             print(f"Server does not show an attack at {coord}.")
 
@@ -630,3 +631,4 @@ def main():
 
 if __name__ == "__main__":
     main()
+                    
