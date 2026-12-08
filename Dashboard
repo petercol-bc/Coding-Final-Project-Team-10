@@ -259,44 +259,46 @@ def make_dashboard(team_id, opponent_id, game_id):
         [[sg.Text(f"RIVAL CAFE: {rival}", font=("Georgia", 12, "bold"),
                   background_color=COLOR["card"])]] + build_grid("OPP"),
         background_color=COLOR["card"], pad=(6, 6), vertical_alignment="top")
-    # Animated coffee bean banner
-bean_banner = sg.Graph(
-    canvas_size=(500, 45),
-    graph_bottom_left=(0, 45),
-    graph_top_right=(500, 0),
-    key="-BEANS-",
-    background_color=COLOR["bg"],
-    pad=(0, 0)
-)
+        # Animated coffee bean banner
+    bean_banner = sg.Graph(
+        canvas_size=(500, 45),
+        graph_bottom_left=(0, 45),
+        graph_top_right=(500, 0),
+        key="-BEANS-",
+        background_color=COLOR["bg"],
+        pad=(0, 0)
+    )
 
-layout = [
-    header,
-    status_line,
+    layout = [
+        header,
+        status_line,
 
-    # Decorative animated coffee beans
-    [sg.Push(), bean_banner, sg.Push()],
+        # Decorative animated coffee beans
+        [sg.Push(), bean_banner, sg.Push()],
 
-    [menu_board, mug, tickets],
-    [my_side, opp_side, build_legend()],
-    [sg.Push(), sg.Button(
-        "Close Shop",
-        key="-EXIT-",
-        font=("Georgia", 11, "bold")
-    )],
-]
+        [menu_board, mug, tickets],
+        [my_side, opp_side, build_legend()],
+
+        [sg.Push(), sg.Button(
+            "Close Shop",
+            key="-EXIT-",
+            font=("Georgia", 11, "bold")
+        )],
+    ]
+
     window = sg.Window(
-    f"{TEAM_NAME} | Supply Chain Showdown",
-    layout,
-    finalize=True,
-    margins=(12, 10)
-)
+        f"{TEAM_NAME} | Supply Chain Showdown",
+        layout,
+        finalize=True,
+        margins=(12, 10)
+    )
 
-draw_mug(window["-MUG-"], 0)
+    draw_mug(window["-MUG-"], 0)
 
-# Begin decorative coffee bean animation
-start_bean_animation(window)
+    # Begin decorative coffee bean animation
+    start_bean_animation(window)
 
-return window
+    return window
 
 
 def set_badge(window, text, color):
@@ -339,17 +341,14 @@ def refresh_dashboard(window, status, assets, opponent_attacks, my_hacks):
     if net >= WIN_TARGET and id(window) not in _confetti_started:
         _confetti_started.add(id(window))
         start_confetti(window)
-
-
 def start_confetti(window, duration_seconds=5):
-    """Animate a victory celebration inside the mug panel.
-
-    Uses Tk's event scheduler so student_client.py does not need to run an
-    additional loop or import any animation functions. No sample data needed.
-    The celebration stays within the mug panel, keeping game details visible.
     """
+    Animate a victory celebration inside the mug panel.
+    """
+
     graph = window["-MUG-"]
     canvas = graph.Widget
+
     pieces = [{
         "x": random.uniform(5, 190),
         "y": random.uniform(-30, 10),
@@ -358,13 +357,55 @@ def start_confetti(window, duration_seconds=5):
         "size": random.randint(4, 9),
         "color": random.choice(CONFETTI_COLORS),
     } for _ in range(40)]
+
     end_at = time.monotonic() + duration_seconds
+
+    def frame():
+        try:
+            if not canvas.winfo_exists():
+                return
+
+            # Remove previous confetti without erasing the mug
+            canvas.delete("coffee-confetti")
+
+            if time.monotonic() >= end_at:
+                return
+
+            for piece in pieces:
+                piece["x"] += piece["vx"]
+                piece["y"] += piece["vy"]
+
+                if piece["y"] > 230:
+                    piece["y"] = -10
+                    piece["x"] = random.uniform(5, 190)
+
+                x = piece["x"]
+                y = piece["y"]
+                size = piece["size"]
+
+                canvas.create_rectangle(
+                    x,
+                    y,
+                    x + size,
+                    y + size * 0.6,
+                    fill=piece["color"],
+                    outline=piece["color"],
+                    tags="coffee-confetti"
+                )
+
+            canvas.after(65, frame)
+
+        except Exception:
+            # Stop if the dashboard closes
+            return
+
+    frame()
 def start_bean_animation(window):
     """
     Animate coffee beans drifting across a small banner.
 
-    Uses Tkinter's event scheduler, so it doesn't interfere
-    with the main game loop.
+    Uses Tkinter's event scheduler so it doesn't
+    interfere with the main game loop.
     """
 
     import math
@@ -377,7 +418,7 @@ def start_bean_animation(window):
 
     beans = []
 
-    # Create 7 coffee beans
+    # Create seven coffee beans
     for i in range(7):
         beans.append({
             "x": random.uniform(0, width),
@@ -388,7 +429,6 @@ def start_bean_animation(window):
         })
 
     def animate():
-
         try:
             if not canvas.winfo_exists():
                 return
@@ -397,7 +437,7 @@ def start_bean_animation(window):
 
             for bean in beans:
 
-                # Move bean across screen
+                # Move bean horizontally
                 bean["x"] += bean["speed"]
                 bean["phase"] += 0.04
 
@@ -406,11 +446,11 @@ def start_bean_animation(window):
                 x = bean["x"]
                 size = bean["size"]
 
-                # Wrap around when leaving screen
+                # Wrap around
                 if x > width + size:
                     bean["x"] = -size
 
-                # Draw coffee bean
+                # Draw the bean
                 canvas.create_oval(
                     x - size,
                     y - size / 2,
@@ -422,7 +462,7 @@ def start_bean_animation(window):
                     tags="coffee-beans"
                 )
 
-                # Draw the characteristic bean crease
+                # Draw the center crease
                 canvas.create_line(
                     x,
                     y - size / 2 + 2,
@@ -436,37 +476,12 @@ def start_bean_animation(window):
                     tags="coffee-beans"
                 )
 
-            # Schedule next animation frame
             canvas.after(50, animate)
 
         except Exception:
-            # Stop cleanly when the dashboard closes
+            # Stop if dashboard closes
             return
 
     animate()
 
-    def frame():
-        try:
-            if not canvas.winfo_exists():
-                return
-            # Only erase the previous animation overlay, not the mug itself.
-            canvas.delete("coffee-confetti")
-            if time.monotonic() >= end_at:
-                return
-            for piece in pieces:
-                piece["x"] += piece["vx"]
-                piece["y"] += piece["vy"]
-                if piece["y"] > 230:
-                    piece["y"] = -10
-                    piece["x"] = random.uniform(5, 190)
-                x, y = piece["x"], piece["y"]
-                size = piece["size"]
-                canvas.create_rectangle(x, y, x + size, y + size * .6,
-                                        fill=piece["color"], outline=piece["color"],
-                                        tags="coffee-confetti")
-            canvas.after(65, frame)
-        except Exception:
-            # The dashboard may have been closed during an animation.
-            return
 
-    frame()
