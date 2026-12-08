@@ -171,7 +171,7 @@ def decide_hack_coordinates(opponent_grid_view=None,
     if known_breaches is None:
         known_breaches = {}
         # Identify completed buildings so we don't keep targeting them
-        completed = find_completed_buildings(known_breaches)
+    completed = find_completed_buildings(known_breaches)
     if opponent_grid_view is None:
         opponent_grid_view = [
             ['.' for _ in range(GRID_SIZE)]
