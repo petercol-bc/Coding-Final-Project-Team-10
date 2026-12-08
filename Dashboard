@@ -241,7 +241,7 @@ def make_dashboard(team_id, opponent_id, game_id):
         menu_board_line("Damage Efficiency", "-EFF-", "#B9E08F"),
         menu_board_line("Hit rate", "-HITRATE-", COLOR["empty"]),
         menu_board_line("Goofs", "-GOOFS-", COLOR["empty"]),
-        menu_board_line("Turn", "-TURN-", COLOR["empty"]),
+        menu_board_line("Total Game Turns", "-TURN-", COLOR["empty"]),
     ], background_color=COLOR["espresso"], pad=(6, 6), vertical_alignment="top")
     mug = sg.Column([
         [sg.Text("RACE TO $750K", font=("Georgia", 10, "bold"),
