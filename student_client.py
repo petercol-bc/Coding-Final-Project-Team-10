@@ -65,12 +65,73 @@ def handle_command_line():
         parser.error(f"--team-id is required for the '{args.action}' action.")
     return args
 
+def find_completed_buildings(known_breaches):
+    """
+    Identify fully discovered buildings.
+
+    Once all cells of a building have been hit, stop using
+    those hits to prioritize nearby attacks.
+    """
+
+    sizes = {
+        "hq": 5,
+        "warehouse": 3,
+        "store": 2
+    }
+
+    completed = set()
+
+    for asset_type, size in sizes.items():
+
+        for row in range(GRID_SIZE):
+            for col in range(GRID_SIZE):
+
+                for horizontal in [True, False]:
+
+                    cells = []
+
+                    for i in range(size):
+                        r = row
+                        c = col
+
+                        if horizontal:
+                            c += i
+                        else:
+                            r += i
+
+                        if r >= GRID_SIZE or c >= GRID_SIZE:
+                            cells = []
+                            break
+
+                        cells.append(f"{chr(65 + r)}{c + 1}")
+
+                    if not cells:
+                        continue
+
+                    # Check whether all cells have been breached
+                    if all(
+                        known_breaches.get(cell) == asset_type
+                        for cell in cells
+                    ):
+                        # Avoid assigning the same cells to two buildings
+                        if not any(cell in completed for cell in cells):
+                            completed.update(cells)
+
+    return completed
 
 def find_line_target(opponent_grid_view, known_breaches, locally_hacked):
     """If two adjacent breached cells have the same asset type, extend that line."""
     if opponent_grid_view is None:
         return None
+
+    # Identify completed buildings
+    completed = find_completed_buildings(known_breaches)
+
     for coord, asset_type in known_breaches.items():
+
+        # Don't extend lines from completed buildings
+        if coord in completed:
+            continue
         row = ord(coord[0]) - 65
         col = int(coord[1:]) - 1
         for dr, dc in [(0, 1), (1, 0)]:
@@ -80,6 +141,8 @@ def find_line_target(opponent_grid_view, known_breaches, locally_hacked):
                 continue
             neighbor = f"{chr(65 + neighbor_row)}{neighbor_col + 1}"
             if known_breaches.get(neighbor) != asset_type:
+                continue
+            if neighbor in completed:
                 continue
             if asset_type == "store":
                 continue
@@ -107,6 +170,8 @@ def decide_hack_coordinates(opponent_grid_view=None,
         locally_hacked = set()
     if known_breaches is None:
         known_breaches = {}
+        # Identify completed buildings so we don't keep targeting them
+        completed = find_completed_buildings(known_breaches)
     if opponent_grid_view is None:
         opponent_grid_view = [
             ['.' for _ in range(GRID_SIZE)]
@@ -169,6 +234,13 @@ def decide_hack_coordinates(opponent_grid_view=None,
                     for r, c in cells:
                         coord = f"{chr(65 + r)}{c + 1}"
                         cell = opponent_grid_view[r][c]
+
+                        # A completed building cannot overlap
+                        # another building
+                        if coord in completed:
+                            possible = False
+                            break
+
                         if cell == '~':
                             possible = False
                             break
