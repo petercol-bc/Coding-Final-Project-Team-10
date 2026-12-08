@@ -259,17 +259,44 @@ def make_dashboard(team_id, opponent_id, game_id):
         [[sg.Text(f"RIVAL CAFE: {rival}", font=("Georgia", 12, "bold"),
                   background_color=COLOR["card"])]] + build_grid("OPP"),
         background_color=COLOR["card"], pad=(6, 6), vertical_alignment="top")
-    layout = [
-        header,
-        status_line,
-        [menu_board, mug, tickets],
-        [my_side, opp_side, build_legend()],
-        [sg.Push(), sg.Button("Close Shop", key="-EXIT-", font=("Georgia", 11, "bold"))],
-    ]
-    window = sg.Window(f"{TEAM_NAME} | Supply Chain Showdown", layout,
-                       finalize=True, margins=(12, 10))
-    draw_mug(window["-MUG-"], 0)
-    return window
+    # Animated coffee bean banner
+bean_banner = sg.Graph(
+    canvas_size=(500, 45),
+    graph_bottom_left=(0, 45),
+    graph_top_right=(500, 0),
+    key="-BEANS-",
+    background_color=COLOR["bg"],
+    pad=(0, 0)
+)
+
+layout = [
+    header,
+    status_line,
+
+    # Decorative animated coffee beans
+    [sg.Push(), bean_banner, sg.Push()],
+
+    [menu_board, mug, tickets],
+    [my_side, opp_side, build_legend()],
+    [sg.Push(), sg.Button(
+        "Close Shop",
+        key="-EXIT-",
+        font=("Georgia", 11, "bold")
+    )],
+]
+    window = sg.Window(
+    f"{TEAM_NAME} | Supply Chain Showdown",
+    layout,
+    finalize=True,
+    margins=(12, 10)
+)
+
+draw_mug(window["-MUG-"], 0)
+
+# Begin decorative coffee bean animation
+start_bean_animation(window)
+
+return window
 
 
 def set_badge(window, text, color):
@@ -332,6 +359,91 @@ def start_confetti(window, duration_seconds=5):
         "color": random.choice(CONFETTI_COLORS),
     } for _ in range(40)]
     end_at = time.monotonic() + duration_seconds
+def start_bean_animation(window):
+    """
+    Animate coffee beans drifting across a small banner.
+
+    Uses Tkinter's event scheduler, so it doesn't interfere
+    with the main game loop.
+    """
+
+    import math
+
+    graph = window["-BEANS-"]
+    canvas = graph.Widget
+
+    width = 500
+    height = 45
+
+    beans = []
+
+    # Create 7 coffee beans
+    for i in range(7):
+        beans.append({
+            "x": random.uniform(0, width),
+            "y": random.uniform(12, 33),
+            "speed": random.uniform(0.3, 0.9),
+            "size": random.randint(8, 13),
+            "phase": random.uniform(0, 6.28),
+        })
+
+    def animate():
+
+        try:
+            if not canvas.winfo_exists():
+                return
+
+            canvas.delete("coffee-beans")
+
+            for bean in beans:
+
+                # Move bean across screen
+                bean["x"] += bean["speed"]
+                bean["phase"] += 0.04
+
+                # Gentle floating motion
+                y = bean["y"] + math.sin(bean["phase"]) * 3
+                x = bean["x"]
+                size = bean["size"]
+
+                # Wrap around when leaving screen
+                if x > width + size:
+                    bean["x"] = -size
+
+                # Draw coffee bean
+                canvas.create_oval(
+                    x - size,
+                    y - size / 2,
+                    x + size,
+                    y + size / 2,
+                    fill=COLOR["mocha"],
+                    outline=COLOR["espresso"],
+                    width=2,
+                    tags="coffee-beans"
+                )
+
+                # Draw the characteristic bean crease
+                canvas.create_line(
+                    x,
+                    y - size / 2 + 2,
+                    x - 2,
+                    y,
+                    x,
+                    y + size / 2 - 2,
+                    fill=COLOR["latte"],
+                    width=2,
+                    smooth=True,
+                    tags="coffee-beans"
+                )
+
+            # Schedule next animation frame
+            canvas.after(50, animate)
+
+        except Exception:
+            # Stop cleanly when the dashboard closes
+            return
+
+    animate()
 
     def frame():
         try:
