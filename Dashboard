@@ -273,6 +273,18 @@ def make_dashboard(team_id, opponent_id, game_id):
         header,
         status_line,
 
+    # Display the most recent successful breach
+    [
+        sg.Text(
+            "LAST BREACH: Waiting for our first hit...",
+            key="-HIT-",
+            font=("Georgia", 13, "bold"),
+            text_color=COLOR["good"],
+            background_color=COLOR["bg"],
+            size=(65, 1)
+        )
+    ],
+
         # Decorative animated coffee beans
         [sg.Push(), bean_banner, sg.Push()],
 
@@ -483,5 +495,91 @@ def start_bean_animation(window):
             return
 
     animate()
+def celebrate_breach(window, coord, asset_type, damage):
+    """
+    Display a successful breach and animate a large coffee bean.
 
+    Uses the existing coffee bean banner.
+    """
+
+    import math
+
+    # Convert asset type into its coffee-themed name
+    asset_names = {
+        "hq": "ROASTERY",
+        "warehouse": "BEAN WAREHOUSE",
+        "store": "CAFE"
+    }
+
+    name = asset_names.get(asset_type, "BUILDING")
+
+    # Update the breach announcement
+    window["-HIT-"].update(
+        f"BREACH! {name} | {coord} | +${damage:,.0f}"
+    )
+
+    # Use the existing animated coffee bean banner
+    graph = window["-BEANS-"]
+    canvas = graph.Widget
+
+    # Remove any previous celebration
+    canvas.delete("big-coffee-bean")
+
+    total_frames = 24
+
+    def animate(frame=0):
+
+        try:
+            if not canvas.winfo_exists():
+                return
+
+            canvas.delete("big-coffee-bean")
+
+            if frame >= total_frames:
+                return
+
+            # Bean grows and shrinks
+            progress = frame / total_frames
+
+            scale = 0.7 + 0.6 * math.sin(progress * math.pi)
+
+            x = 250
+            y = 22
+
+            width = 28 * scale
+            height = 16 * scale
+
+            # Draw large coffee bean
+            canvas.create_oval(
+                x - width,
+                y - height,
+                x + width,
+                y + height,
+                fill=COLOR["espresso"],
+                outline=COLOR["latte"],
+                width=3,
+                tags="big-coffee-bean"
+            )
+
+            # Draw center crease
+            canvas.create_line(
+                x,
+                y - height + 4,
+                x - 7,
+                y,
+                x,
+                y + height - 4,
+                fill=COLOR["latte"],
+                width=3,
+                smooth=True,
+                tags="big-coffee-bean"
+            )
+
+            canvas.after(50, lambda: animate(frame + 1))
+
+        except Exception:
+            # Stop if dashboard closes
+            return
+
+    animate()
 
