@@ -85,11 +85,22 @@ def build_grid(prefix):
 
 def menu_board_line(label, key, color):
     return [
-        sg.Text(label, font=("Georgia", 11), background_color=COLOR["espresso"],
-                text_color=COLOR["empty"], size=(16, 1)),
-        sg.Text("", key=key, font=("Georgia", 13, "bold"), size=(10, 1),
-                justification="right", background_color=COLOR["espresso"],
-                text_color=color),
+        sg.Text(
+            label,
+            font=("Georgia", 11),
+            background_color=COLOR["espresso"],
+            text_color=COLOR["empty"],
+            size=(21, 1)
+        ),
+        sg.Text(
+            "",
+            key=key,
+            font=("Georgia", 13, "bold"),
+            size=(12, 1),
+            justification="right",
+            background_color=COLOR["espresso"],
+            text_color=color
+        ),
     ]
 
 
@@ -227,7 +238,7 @@ def make_dashboard(team_id, opponent_id, game_id):
         menu_board_line("Penalties", "-PEN-", "#F5A08C"),
         menu_board_line("Net damage", "-NET-", "#B9E08F"),
         menu_board_line("Observed damage", "-TAKEN-", "#F5A08C"),
-        menu_board_line("Net $ per hack", "-EFF-", "#B9E08F"),
+        menu_board_line("Damage Efficiency", "-EFF-", "#B9E08F"),
         menu_board_line("Hit rate", "-HITRATE-", COLOR["empty"]),
         menu_board_line("Goofs", "-GOOFS-", COLOR["empty"]),
         menu_board_line("Turn", "-TURN-", COLOR["empty"]),
@@ -316,43 +327,91 @@ def make_dashboard(team_id, opponent_id, game_id):
 def set_badge(window, text, color):
     window["-BADGE-"].update(f"  {text}  ", background_color=color)
 
-
 def refresh_dashboard(window, status, assets, opponent_attacks, my_hacks):
     """Update every dashboard section from server status and local history."""
+
     stats = status.get("your_stats") or {}
+
     damage = float(stats.get("total_damage_inflicted", 0))
     penalties = float(stats.get("penalties", 0))
     goofs = int(stats.get("goof_count", 0))
+
     net = max(0, damage - penalties)
     turn = status.get("turn_count")
+
+    # Financial statistics
     window["-SALES-"].update(f"${damage:,.0f}")
     window["-PEN-"].update(f"-${penalties:,.0f}")
     window["-NET-"].update(f"${net:,.0f}")
-    window["-TAKEN-"].update(f"${damage_taken(assets, opponent_attacks):,}")
+    window["-TAKEN-"].update(
+        f"${damage_taken(assets, opponent_attacks):,}"
+    )
+
+    # Calculate Damage Efficiency
+    # Formula: (Monetary Damage - Penalties) / Turns Taken
+
     hacks_made = len(my_hacks)
-    breaches = sum(1 for hack in my_hacks if str(hack.get("result", "")).lower() == "breach")
-    if hacks_made:
-        window["-EFF-"].update(f"${net / hacks_made:,.0f}")
-        window["-HITRATE-"].update(f"{breaches / hacks_made:.0%} ({breaches}/{hacks_made})")
+
+    breaches = sum(
+        1 for hack in my_hacks
+        if str(hack.get("result", "")).lower() == "breach"
+    )
+
+    # Use locally recorded hacks as turns taken
+    turns_taken = hacks_made
+
+    if turns_taken > 0:
+        damage_efficiency = (damage - penalties) / turns_taken
+
+        window["-EFF-"].update(
+            f"${damage_efficiency:,.0f}"
+        )
+
+        window["-HITRATE-"].update(
+            f"{breaches / hacks_made:.0%} ({breaches}/{hacks_made})"
+        )
+
     else:
         window["-EFF-"].update("-")
         window["-HITRATE-"].update("-")
+
+    # Game statistics
     window["-GOOFS-"].update(f"{goofs} of 5")
-    window["-TURN-"].update(str(turn if turn is not None else "-"))
-    window["-TICKETS-"].update(order_ticket_lines(my_hacks))
+    window["-TURN-"].update(
+        str(turn if turn is not None else "-")
+    )
+
+    # Update attack history
+    window["-TICKETS-"].update(
+        order_ticket_lines(my_hacks)
+    )
+
+    # Update coffee mug
     draw_mug(window["-MUG-"], net)
+
+    # Opponent's latest move
     last = status.get("last_opponent_move")
+
     if last and last.get("coords"):
         who = last.get("player") or "Rival"
-        window["-LAST-"].update(
-            f"{who} hit {last['coords']}: {str(last.get('result', '?')).upper()}")
-    paint_my_grid(window, assets, opponent_attacks)
-    paint_hack_grid(window, status.get("opponent_grid_view"))
 
-    # Start the celebration once, without changing student_client.py's game loop.
+        window["-LAST-"].update(
+            f"{who} hit {last['coords']}: "
+            f"{str(last.get('result', '?')).upper()}"
+        )
+
+    # Update game boards
+    paint_my_grid(window, assets, opponent_attacks)
+    paint_hack_grid(
+        window,
+        status.get("opponent_grid_view")
+    )
+
+    # Victory confetti
     if net >= WIN_TARGET and id(window) not in _confetti_started:
         _confetti_started.add(id(window))
         start_confetti(window)
+
 def start_confetti(window, duration_seconds=5):
     """
     Animate a victory celebration inside the mug panel.
