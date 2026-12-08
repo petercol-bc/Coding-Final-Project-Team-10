@@ -12,6 +12,7 @@ from dashboard import (
     refresh_dashboard,
     set_badge,
     order_ticket_lines,
+    celebrate_breach,
 )
 
 
@@ -655,9 +656,19 @@ def main():
                     last_hacked_turn = turn
                     hack_failures = 0
                     if result.get("result") == "breach":
+
                         asset_type = result.get("asset_type")
+
                         if asset_type in ("hq", "warehouse", "store"):
                             known_breaches[coord] = asset_type
+
+                        # Animate successful breaches
+                        celebrate_breach(
+                            window,
+                            coord,
+                            asset_type,
+                            result.get("damage_inflicted", 0)
+                        )
                     my_hacks.append({
                         "turn": turn,
                         "coords": coord,
