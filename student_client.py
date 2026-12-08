@@ -81,6 +81,8 @@ def find_line_target(opponent_grid_view, known_breaches, locally_hacked):
             neighbor = f"{chr(65 + neighbor_row)}{neighbor_col + 1}"
             if known_breaches.get(neighbor) != asset_type:
                 continue
+            if asset_type == "store":
+                continue
             candidates = [
                 (row - dr, col - dc),
                 (neighbor_row + dr, neighbor_col + dc)
@@ -596,9 +598,30 @@ def main():
                     window["-STATE-"].update(f"Last hack: {last_hack_text}")
                 else:
                     hack_failures += 1
-                    locally_hacked.add(coord)  # Retains your existing failed-hack behavior.
+                    print(f"Hack request for {coord} failed. Checking server status...")
+
+    # Check whether the server processed the attack
+    updated_status = do_get_status(server_url, game_id, args.team_id)
+
+                    if updated_status is not None:
+                        updated_grid = updated_status.get("opponent_grid_view")
+
+        # Determine whether the attempted coordinate was attacked
+                        row = ord(coord[0]) - 65
+                        col = int(coord[1:]) - 1
+
+                        if updated_grid is not None and updated_grid[row][col] != '.':
+            # Server processed the attack
+                            locally_hacked.add(coord)
+                            last_hacked_turn = turn
+    
+                            print(f"Server confirms that {coord} was attacked.")
+
+                        else:
+                            print(f"Server does not show an attack at {coord}.")
+
                     if hack_failures >= MAX_HACK_FAILURES:
-                        print("Hack failed repeatedly; letting the server move for us this turn.")
+                        print("Too many failed hack requests this turn.")
                         last_hacked_turn = turn
                         hack_failures = 0
 
