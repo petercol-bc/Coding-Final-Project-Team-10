@@ -226,7 +226,7 @@ def make_dashboard(team_id, opponent_id, game_id):
         menu_board_line("Damage dealt", "-SALES-", COLOR["empty"]),
         menu_board_line("Penalties", "-PEN-", "#F5A08C"),
         menu_board_line("Net damage", "-NET-", "#B9E08F"),
-        menu_board_line("Damage taken", "-TAKEN-", "#F5A08C"),
+        menu_board_line("Observed damage", "-TAKEN-", "#F5A08C"),
         menu_board_line("Net $ per hack", "-EFF-", "#B9E08F"),
         menu_board_line("Hit rate", "-HITRATE-", COLOR["empty"]),
         menu_board_line("Goofs", "-GOOFS-", COLOR["empty"]),
