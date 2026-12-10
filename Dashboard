@@ -633,7 +633,6 @@ def celebrate_breach(window, coord, asset_type, damage):
     )
 
     canvas.place(x=popup_x, y=popup_y)
-    canvas.tkraise()
 
     # Create small beans that burst outward
     particles = []
