@@ -662,13 +662,16 @@ def main():
                         if asset_type in ("hq", "warehouse", "store"):
                             known_breaches[coord] = asset_type
 
-                        # Animate successful breaches
-                        celebrate_breach(
-                            window,
-                            coord,
-                            asset_type,
-                            result.get("damage_inflicted", 0)
-                        )
+                        # Animate successful breaches without risking a crash
+                        try:
+                            celebrate_breach(
+                                window,
+                                coord,
+                                asset_type,
+                                result.get("damage_inflicted", 0)
+                            )
+                        except Exception as exc:
+                            print(f"Animation error (game continuing): {exc}")
                     my_hacks.append({
                         "turn": turn,
                         "coords": coord,
