@@ -556,14 +556,15 @@ def start_bean_animation(window):
     animate()
 def celebrate_breach(window, coord, asset_type, damage):
     """
-    Display a successful breach and animate a large coffee bean.
+    Celebrate a successful breach directly over the cell we hit.
 
-    Uses the existing coffee bean banner.
+    A giant coffee bean pops up, smaller beans burst outward,
+    and the building name and damage appear.
     """
 
     import math
+    import tkinter as tk
 
-    # Convert asset type into its coffee-themed name
     asset_names = {
         "hq": "ROASTERY",
         "warehouse": "BEAN WAREHOUSE",
@@ -572,19 +573,81 @@ def celebrate_breach(window, coord, asset_type, damage):
 
     name = asset_names.get(asset_type, "BUILDING")
 
-    # Update the breach announcement
+    # Update the permanent breach announcement
     window["-HIT-"].update(
         f"BREACH! {name} | {coord} | +${damage:,.0f}"
     )
 
-    # Use the existing animated coffee bean banner
-    graph = window["-BEANS-"]
-    canvas = graph.Widget
+    # Find the exact square on the opponent's grid
+    cell_key = f"-OPP-{coord}-"
+    cell_widget = window[cell_key].Widget
 
-    # Remove any previous celebration
-    canvas.delete("big-coffee-bean")
+    root = window.TKroot
+    root.update_idletasks()
 
-    total_frames = 24
+    # Remove the previous celebration if one is still visible
+    previous = getattr(root, "_breach_popup", None)
+
+    if previous is not None:
+        try:
+            previous.destroy()
+        except tk.TclError:
+            pass
+
+    # Create an animation canvas
+    WIDTH = 190
+    HEIGHT = 170
+
+    canvas = tk.Canvas(
+        root,
+        width=WIDTH,
+        height=HEIGHT,
+        bg=COLOR["card"],
+        highlightthickness=2,
+        highlightbackground=COLOR["latte"]
+    )
+
+    root._breach_popup = canvas
+
+    # Position the animation over the cell that was hit
+    cell_x = (
+        cell_widget.winfo_rootx()
+        - root.winfo_rootx()
+        + cell_widget.winfo_width() // 2
+    )
+
+    cell_y = (
+        cell_widget.winfo_rooty()
+        - root.winfo_rooty()
+        + cell_widget.winfo_height() // 2
+    )
+
+    popup_x = max(
+        0,
+        min(cell_x - WIDTH // 2, root.winfo_width() - WIDTH)
+    )
+
+    popup_y = max(
+        0,
+        min(cell_y - HEIGHT // 2, root.winfo_height() - HEIGHT)
+    )
+
+    canvas.place(x=popup_x, y=popup_y)
+    canvas.tkraise()
+
+    # Create small beans that burst outward
+    particles = []
+
+    for i in range(14):
+        angle = (2 * math.pi * i) / 14
+
+        particles.append({
+            "angle": angle,
+            "distance": random.uniform(45, 85),
+            "size": random.randint(5, 9)
+        })
+
+    TOTAL_FRAMES = 30
 
     def animate(frame=0):
 
@@ -592,53 +655,139 @@ def celebrate_breach(window, coord, asset_type, damage):
             if not canvas.winfo_exists():
                 return
 
-            canvas.delete("big-coffee-bean")
+            canvas.delete("all")
 
-            if frame >= total_frames:
+            if frame >= TOTAL_FRAMES:
+                canvas.destroy()
+
+                if getattr(root, "_breach_popup", None) is canvas:
+                    root._breach_popup = None
+
                 return
 
-            # Bean grows and shrinks
-            progress = frame / total_frames
+            progress = frame / TOTAL_FRAMES
 
-            scale = 0.7 + 0.6 * math.sin(progress * math.pi)
+            center_x = WIDTH / 2
+            center_y = 85
 
-            x = 250
-            y = 22
+            # Dramatic pop effect
+            if progress < 0.25:
+                scale = 0.4 + 3.2 * progress
+            else:
+                scale = 1.2 - 0.3 * (
+                    (progress - 0.25) / 0.75
+                )
 
-            width = 28 * scale
-            height = 16 * scale
+            # Expanding circular rings
+            ring_radius = 20 + progress * 65
 
-            # Draw large coffee bean
             canvas.create_oval(
-                x - width,
-                y - height,
-                x + width,
-                y + height,
+                center_x - ring_radius,
+                center_y - ring_radius,
+                center_x + ring_radius,
+                center_y + ring_radius,
+                outline=COLOR["latte"],
+                width=2
+            )
+
+            # Small coffee beans burst outward
+            for particle in particles:
+
+                angle = particle["angle"]
+
+                distance = (
+                    particle["distance"]
+                    * min(progress * 2.5, 1)
+                )
+
+                x = center_x + math.cos(angle) * distance
+                y = center_y + math.sin(angle) * distance
+
+                size = particle["size"]
+
+                canvas.create_oval(
+                    x - size,
+                    y - size / 2,
+                    x + size,
+                    y + size / 2,
+                    fill=COLOR["mocha"],
+                    outline=COLOR["espresso"]
+                )
+
+                # Center crease
+                canvas.create_line(
+                    x,
+                    y - size / 2,
+                    x - 2,
+                    y,
+                    x,
+                    y + size / 2,
+                    fill=COLOR["latte"],
+                    width=2,
+                    smooth=True
+                )
+
+            # Giant coffee bean
+            bean_width = 35 * scale
+            bean_height = 24 * scale
+
+            canvas.create_oval(
+                center_x - bean_width,
+                center_y - bean_height,
+                center_x + bean_width,
+                center_y + bean_height,
                 fill=COLOR["espresso"],
                 outline=COLOR["latte"],
-                width=3,
-                tags="big-coffee-bean"
+                width=4
             )
 
-            # Draw center crease
+            # Giant bean crease
             canvas.create_line(
-                x,
-                y - height + 4,
-                x - 7,
-                y,
-                x,
-                y + height - 4,
+                center_x,
+                center_y - bean_height + 5,
+                center_x - 8,
+                center_y,
+                center_x,
+                center_y + bean_height - 5,
                 fill=COLOR["latte"],
-                width=3,
-                smooth=True,
-                tags="big-coffee-bean"
+                width=4,
+                smooth=True
             )
 
-            canvas.after(50, lambda: animate(frame + 1))
+            # BREACH announcement
+            canvas.create_text(
+                center_x,
+                18,
+                text="BREACH!",
+                font=("Georgia", 16, "bold"),
+                fill=COLOR["breach"]
+            )
 
-        except Exception:
-            # Stop if dashboard closes
+            # Building name
+            canvas.create_text(
+                center_x,
+                140,
+                text=name,
+                font=("Georgia", 11, "bold"),
+                fill=COLOR["espresso"]
+            )
+
+            # Money earned
+            canvas.create_text(
+                center_x,
+                158,
+                text=f"+${damage:,.0f}",
+                font=("Georgia", 12, "bold"),
+                fill=COLOR["good"]
+            )
+
+            # Next animation frame
+            canvas.after(
+                50,
+                lambda: animate(frame + 1)
+            )
+
+        except tk.TclError:
             return
 
     animate()
-
